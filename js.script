@@ -1,0 +1,9 @@
+// NOTA: Este arquivo é descontinuado
+// O projeto agora usa uma arquitetura modular com:
+// - data.js (dados e produtos)
+// - state.js (gerenciamento de estado global)
+// - components.js (componentes reutilizáveis)
+// - pages.js (páginas da aplicação)
+// - app.js (aplicação principal e roteamento)
+
+// Consulte index.html para ver as importações corretas.
