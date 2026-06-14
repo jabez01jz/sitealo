@@ -312,56 +312,49 @@ const CATEGORIAS = [
 
 // Banners promocionais
 const PROMOTIONAL_BANNERS = [
-    {
-        id: 1,
-        title: "50% OFF em Celulares",
-        subtitle: "Aproveite as melhores marcas com super desconto",
-        bgColor: "#D32F2F",
-        icon: "fa-mobile",
-        category: "Celulares"
+   {
+    id: 1,
+    image: "imagens/promo1.png",   // ← caminho da sua imagem
+    category: "Celulares"
     },
+ {
+    id: 2,
+    image: "imagens/promo2.png",   // ← caminho da sua imagem
+    category: "Celulares"
+},
     {
-        id: 2,
-        title: "Novidades B&O",
-        subtitle: "Tecnologia premium em som e imagem",
-        bgColor: "#1565C0",
-        icon: "fa-headphones",
-        category: "Acessórios"
-    },
-    {
-        id: 3,
-        title: "Beleza no Pulso",
-        subtitle: "Smartwatches com estilo e funcionalidade",
-        bgColor: "#2E7D32",
-        icon: "fa-watch",
-        category: "Smartwatches"
-    }
-];
-
+    id: 3,
+    image: "imagens/promo3.png",   // ← caminho da sua imagem
+    category: "Celulares"
+},
+   ];
 // Hero banners para carrossel
 const HERO_BANNERS = [
     {
         id: 1,
+        category: "Computadores",
         title: "Leve o Gaming para Outro Nível",
         subtitle: "Monitores 4K com até 144Hz",
         price: "A partir de R$ 1.299,90",
-        image: "https://picsum.photos/600/400?random=100",
+        image: "imagens/banner1.png",
         discount: "-35%"
     },
     {
         id: 2,
+        category: "Smartwatches",
         title: "Tecnologia no seu Pulso",
         subtitle: "Smartwatches com 4G integrado",
         price: "A partir de R$ 349,90",
-        image: "https://picsum.photos/600/400?random=101",
+        image: "imagens/banner2.png",
         discount: "-42%"
     },
     {
         id: 3,
+        category: "Câmeras",
         title: "Imagem em 4K Profissional",
         subtitle: "Câmeras mirrorless com 45MP",
         price: "A partir de R$ 2.899,90",
-        image: "https://picsum.photos/600/400?random=102",
+        image: "imagens/banner3.png",
         discount: "-36%"
     }
 ];

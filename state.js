@@ -7,6 +7,7 @@ class AppState {
         this.selectedProduct = null;
         this.searchQuery = '';
         this.selectedCategory = null;
+        this.pageChanged = false;
         this.listeners = [];
     }
 
@@ -81,6 +82,15 @@ class AppState {
         return this.favorites.includes(productId);
     }
 
+    removeFavorite(productId) {
+        const index = this.favorites.indexOf(productId);
+        if (index > -1) {
+            this.favorites.splice(index, 1);
+            this.saveFavorites();
+            this.notify();
+        }
+    }
+
     saveFavorites() {
         localStorage.setItem('favorites', JSON.stringify(this.favorites));
     }
@@ -92,6 +102,9 @@ class AppState {
 
     // Navegação
     setPage(page, data = null) {
+        if (this.currentPage !== page) {
+            this.pageChanged = true;
+        }
         this.currentPage = page;
         if (data) {
             this.selectedProduct = data;

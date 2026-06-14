@@ -5,12 +5,10 @@ class Pages {
         return `
             <main class="main-content">
                 ${Components.createHeroCarousel()}
-                ${Components.createCategoryStrip()}
                 ${Components.createPromotionalBanners()}
                 ${Components.createDailyOffers()}
                 ${Components.createHighlightSection()}
                 ${Components.createTrendsSection()}
-                ${Components.createBottomBanner()}
             </main>
         `;
     }
@@ -45,6 +43,62 @@ class Pages {
                     </div>
                     <div class="products-grid">
                         ${filteredProducts.map(product => Components.createProductCard(product)).join('')}
+                    </div>
+                </div>
+            </main>
+        `;
+    }
+
+    static renderFavorites() {
+        const favorites = appState.favorites.map(id => PRODUCTS.find(product => product.id === id)).filter(Boolean);
+
+        if (favorites.length === 0) {
+            return `
+                <main class="main-content favorites-page">
+                    <div class="container">
+                        <div class="empty-state">
+                            <i class="fas fa-heart"></i>
+                            <h2>Você ainda não possui produtos favoritados.</h2>
+                            <p>Salve seus produtos favoritos para encontrá-los facilmente depois.</p>
+                            <button class="btn btn-primary" onclick="appState.setPage('home'); render();">
+                                Continuar comprando
+                            </button>
+                        </div>
+                    </div>
+                </main>
+            `;
+        }
+
+        return `
+            <main class="main-content favorites-page">
+                <div class="container">
+                    <div class="page-header">
+                        <div>
+                            <h1>Favoritos</h1>
+                            <p>${favorites.length} produto${favorites.length > 1 ? 's' : ''} favoritado${favorites.length > 1 ? 's' : ''}</p>
+                        </div>
+                        <button class="btn btn-outline" onclick="appState.setPage('home'); render();">
+                            Voltar à loja
+                        </button>
+                    </div>
+                    <div class="favorites-grid">
+                        ${favorites.map(product => `
+                            <div class="favorite-card" data-product-id="${product.id}">
+                                <img src="${product.imagens[0]}" alt="${product.nome}">
+                                <div class="favorite-info">
+                                    <h3>${product.nome}</h3>
+                                    <div class="favorite-prices">
+                                        <span class="current-price">R$ ${product.preco.toFixed(2)}</span>
+                                        ${product.precoOriginal > product.preco ? `<span class="original-price">R$ ${product.precoOriginal.toFixed(2)}</span>` : ''}
+                                    </div>
+                                    ${product.precoOriginal > product.preco ? `<span class="discount-text">${Math.round(((product.precoOriginal - product.preco) / product.precoOriginal) * 100)}% OFF</span>` : ''}
+                                </div>
+                                <div class="favorite-actions">
+                                    <button class="btn btn-primary add-to-cart" data-product-id="${product.id}">Adicionar ao carrinho</button>
+                                    <button class="btn btn-outline remove-favorite" data-product-id="${product.id}">Remover</button>
+                                </div>
+                            </div>
+                        `).join('')}
                     </div>
                 </div>
             </main>

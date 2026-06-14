@@ -28,6 +28,9 @@ class App {
             case 'tracking':
                 pageContent = Pages.renderTracking();
                 break;
+            case 'favorites':
+                pageContent = Pages.renderFavorites();
+                break;
             default:
                 pageContent = Pages.renderHome();
         }
@@ -40,15 +43,21 @@ class App {
         `;
 
         // Atualizar badge do carrinho
-        const cartBadge = this.root.querySelector('.header-icons .badge');
+        const cartBadge = this.root.querySelector('#cartBadge');
         if (cartBadge) {
             cartBadge.textContent = appState.getCartCount();
         }
 
         // Atualizar badge de favoritos
-        const favoriteBadge = this.root.querySelectorAll('.header-icons .badge')[0];
+        const favoriteBadge = this.root.querySelector('#favoriteBadge');
         if (favoriteBadge) {
             favoriteBadge.textContent = appState.favorites.length;
+        }
+
+        // Scroll ao mudar de página
+        if (appState.pageChanged) {
+            window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+            appState.pageChanged = false;
         }
 
         // Anexar event listeners após render
@@ -122,6 +131,14 @@ if (searchInput) {
             });
         }
 
+        // Botão favoritos no header
+        const favoriteBtn = this.root.querySelector('#favoriteBtn');
+        if (favoriteBtn) {
+            favoriteBtn.addEventListener('click', () => {
+                appState.setPage('favorites');
+            });
+        }
+
         // Link de rastrear encomenda
         const trackLink = this.root.querySelector('#trackLink');
         if (trackLink) {
@@ -131,11 +148,31 @@ if (searchInput) {
             });
         }
 
+        const trackLinkMobile = this.root.querySelector('#trackLinkMobile');
+        if (trackLinkMobile) {
+            trackLinkMobile.addEventListener('click', () => {
+                appState.setPage('tracking');
+            });
+        }
+
         // Promo banners clicáveis
         const promoBanners = this.root.querySelectorAll('.promo-banner');
         promoBanners.forEach(banner => {
             banner.addEventListener('click', () => {
                 const category = banner.getAttribute('data-category');
+                if (category) {
+                    appState.setSearchQuery('');
+                    appState.setSelectedCategory(category);
+                    appState.setPage('products');
+                }
+            });
+        });
+
+        // Banner do carrossel clicável
+        const carouselSlides = this.root.querySelectorAll('.carousel-slide');
+        carouselSlides.forEach(slide => {
+            slide.addEventListener('click', () => {
+                const category = slide.getAttribute('data-category');
                 if (category) {
                     appState.setSearchQuery('');
                     appState.setSelectedCategory(category);
@@ -210,6 +247,16 @@ if (searchInput) {
                     appState.addToCart(product);
                     this.showNotification('Adicionado ao carrinho!');
                 }
+            });
+        });
+
+        // Remover favorito na página de favoritos
+        const removeFavoriteBtns = this.root.querySelectorAll('.remove-favorite');
+        removeFavoriteBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const productId = parseInt(btn.getAttribute('data-product-id'));
+                appState.removeFavorite(productId);
+                this.showNotification('Produto removido dos favoritos');
             });
         });
 

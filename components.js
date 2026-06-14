@@ -3,38 +3,45 @@ class Components {
     // Header
     static createHeader() {
         const cartCount = appState.getCartCount();
-        const isFavorite = (productId) => appState.isFavorite(productId);
 
         return `
             <header class="header">
                 <div class="header-top">
-                    <div class="container">
-                        <p>🚚 Frete grátis acima de R$ 300 | <a href="#" id="trackLink">Rastrear encomenda</a></p>
+                    <div class="container header-top-row">
+                        <div class="header-top-info">
+                            <p>Frete grátis acima de R$ 300</p>
+                            <span class="header-top-separator"></span>
+                            <a href="#" id="trackLink" class="track-link">Rastrear encomenda</a>
+                        </div>
                     </div>
                 </div>
 
                 <div class="header-main">
-                    <div class="container">
-                        <div class="header-content">
-                            <button class="logo" id="logoBtn" type="button">
-                                <i class="fas fa-shopping-bag"></i>
-                                <span>ShopBr</span>
-                            </button>
+                    <div class="container header-content">
+                        <button class="logo" id="logoBtn" type="button">
+                            <span class="brand-mark">SB</span>
+                            <span class="brand-text">ShopBR</span>
+                        </button>
 
-                                <input type="text"
-                                 placeholder="O que você busca?"
-                                 id="searchInput"
-                                 class="search-input"
-                                 value="${appState.searchQuery || ''}">
+                        <div class="search-bar">
+                            <i class="fas fa-search"></i>
+                            <input type="text"
+                                placeholder="O que você busca?"
+                                id="searchInput"
+                                class="search-input"
+                                value="${appState.searchQuery || ''}">
+                        </div>
 
+                        <div class="header-actions">
+                            <button class="track-button" id="trackLinkMobile">Rastrear</button>
                             <div class="header-icons">
-                                <button class="icon-btn" title="Favoritos">
+                                <button class="icon-btn" id="favoriteBtn" title="Favoritos">
                                     <i class="far fa-heart"></i>
-                                    <span class="badge">0</span>
+                                    <span class="badge" id="favoriteBadge">${appState.favorites.length}</span>
                                 </button>
                                 <button class="icon-btn" id="cartBtn" title="Carrinho">
                                     <i class="fas fa-shopping-cart"></i>
-                                    <span class="badge">${cartCount}</span>
+                                    <span class="badge" id="cartBadge">${cartCount}</span>
                                 </button>
                                 <button class="icon-btn" id="profileBtn" title="Perfil">
                                     <i class="fas fa-user"></i>
@@ -49,7 +56,6 @@ class Components {
                         <div class="nav-categories">
                             ${CATEGORIAS.map(cat => `
                                 <button class="nav-link category-filter" data-category="${cat.nome}">
-                                    <i class="fas ${cat.icon}"></i>
                                     ${cat.nome}
                                 </button>
                             `).join('')}
@@ -153,15 +159,8 @@ class Components {
                 <div class="carousel-container">
                     <div class="carousel-slides" id="carouselSlides">
                         ${HERO_BANNERS.map((banner, index) => `
-                            <div class="carousel-slide ${index === 0 ? 'active' : ''}" data-slide="${index}">
-                                <div class="slide-content">
-                                    <h1>${banner.title}</h1>
-                                    <p>${banner.subtitle}</p>
-                                    <p class="slide-price">${banner.price}</p>
-                                    <button class="btn btn-primary">Comprar agora</button>
-                                </div>
-                                <img src="${banner.image}" alt="${banner.title}">
-                                <span class="slide-discount">${banner.discount}</span>
+                            <div class="carousel-slide ${index === 0 ? 'active' : ''}" data-slide="${index}" data-category="${banner.category}">
+                                <img src="${banner.image}" alt="${banner.title}" class="carousel-image">
                             </div>
                         `).join('')}
                     </div>
@@ -199,27 +198,22 @@ class Components {
         `;
     }
 
-    // Promotional Banners
-    static createPromotionalBanners() {
-        return `
-            <section class="promotional-section">
-                <div class="container">
-                    <div class="banners-grid">
-                        ${PROMOTIONAL_BANNERS.map(banner => `
-                            <div class="promo-banner" data-category="${banner.category}" style="background-color: ${banner.bgColor}">
-                                <div class="promo-content">
-                                    <i class="fas ${banner.icon}"></i>
-                                    <h3>${banner.title}</h3>
-                                    <p>${banner.subtitle}</p>
-                                </div>
-                            </div>
-                        `).join('')}
-                    </div>
+   // Promotional Banners
+static createPromotionalBanners() {
+    return `
+        <section class="promotional-section">
+            <div class="container">
+                <div class="banners-grid">
+                    ${PROMOTIONAL_BANNERS.map(banner => `
+                        <div class="promo-banner" data-category="${banner.category}">
+                            <img src="${banner.image}" alt="Promoção">
+                        </div>
+                    `).join('')}
                 </div>
-            </section>
-        `;
-    }
-
+            </div>
+        </section>
+    `;
+}
     // Countdown Timer
     static createCountdownTimer() {
         const now = new Date();
@@ -279,27 +273,29 @@ class Components {
         `;
     }
 
-    // Highlight Section
-    static createHighlightSection() {
-        const featuredProducts = PRODUCTS.slice(0, 3);
+   static createHighlightSection() {
+    const featuredProducts = PRODUCTS.slice(0, 3);
 
-        return `
-            <section class="highlight-section">
-                <div class="container">
-                    <div class="highlight-banner">
-                        <div class="highlight-text">
-                            <h2>Tecnologia que<br>Transforma</h2>
-                            <p>Descobra os melhores produtos para seu estilo de vida</p>
-                            <button class="btn btn-secondary" id="explorarBtn">Explorar</button>
-                        </div>
-                    </div>
-                    <div class="highlight-products">
-                        ${featuredProducts.map(product => this.createProductCard(product)).join('')}
+    return `
+        <section class="highlight-section">
+            <div class="container">
+                <div class="highlight-banner">
+                    <video class="highlight-video" autoplay muted loop playsinline>
+                        <source src="imagens/video.mp4" type="video/mp4">
+                    </video>
+                    <div class="highlight-text">
+                        <h2>Tecnologia que<br>Transforma</h2>
+                        <p>Descobra os melhores produtos para seu estilo de vida</p>
+                        <button class="btn btn-explorar" id="explorarBtn">Explorar</button>
                     </div>
                 </div>
-            </section>
-        `;
-    }
+                <div class="highlight-products">
+                    ${featuredProducts.map(product => this.createProductCard(product)).join('')}
+                </div>
+            </div>
+        </section>
+    `;
+}
 
     // Bottom Banner
     static createBottomBanner() {
