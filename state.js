@@ -3,6 +3,7 @@ class AppState {
     constructor() {
         this.cart = this.loadCart();
         this.favorites = this.loadFavorites();
+        this.user = this.loadUser(); // Novo: Estado do usuário logado
         this.currentPage = 'home';
         this.selectedProduct = null;
         this.searchQuery = '';
@@ -148,6 +149,33 @@ class AppState {
 
     notify() {
         this.listeners.forEach(listener => listener());
+    }
+
+    // --- Autenticação ---
+    login(userData) {
+        this.user = userData;
+        this.saveUser();
+        this.notify();
+    }
+
+    logout() {
+        this.user = null;
+        this.saveUser();
+        this.setPage('home');
+        this.notify();
+    }
+
+    saveUser() {
+        if (this.user) {
+            localStorage.setItem('user', JSON.stringify(this.user));
+        } else {
+            localStorage.removeItem('user');
+        }
+    }
+
+    loadUser() {
+        const saved = localStorage.getItem('user');
+        return saved ? JSON.parse(saved) : null;
     }
 }
 

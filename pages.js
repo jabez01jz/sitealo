@@ -236,7 +236,7 @@ class Pages {
                                 </div>
                             </div>
 
-                            <button class="btn btn-outline btn-full" style="margin-top: 20px;">
+                            <button class="btn btn-outline btn-full btn-follow-store">
                                 <i class="far fa-heart"></i> Seguir loja
                             </button>
                         </div>
@@ -299,7 +299,7 @@ class Pages {
                                 <span>R$ ${finalTotal.toFixed(2)}</span>
                             </div>
 
-                            <button class="btn btn-primary btn-large" style="margin-top: 20px;">
+                            <button class="btn btn-primary btn-large btn-checkout" onclick="handleCheckout()">
                                 <i class="fas fa-lock"></i> Finalizar compra
                             </button>
                             <button class="btn btn-outline btn-large" onclick="appState.setPage('home'); render();">
@@ -313,19 +313,21 @@ class Pages {
     }
 
     static renderProfile() {
-        const user = USER_PROFILE;
-        const orders = [
-            { id: 'BR003', product: 'Smartwatch Esportivo 2024', status: 'Entregue', date: '27/05/2026', location: 'São Paulo - SP' },
-            { id: 'BR002', product: 'Fone Bluetooth Premium', status: 'Em trânsito', date: '29/05/2026', location: 'Campinas - SP' },
-            { id: 'BR001', product: 'Controle Sem Fio Gaming', status: 'Processando', date: '30/05/2026', location: 'Centro de Distribuição' }
-        ];
+        const user = appState.user;
+        if (!user) {
+            appState.setPage('login');
+            return '';
+        }
+        
+        // As compras devem ser carregadas (para simplicidade, usaremos um mock vazio por enquanto se não tiver)
+        const orders = user.compras || [];
 
         return `
             <main class="main-content profile-page">
                 <div class="container profile-layout">
                     <aside class="profile-sidebar">
                         <div class="user-card">
-                            <img src="${user.avatar}" alt="${user.nome}" class="avatar">
+                            <img src="https://ui-avatars.com/api/?name=${encodeURIComponent(user.nome)}&background=random" alt="${user.nome}" class="avatar">
                             <h2>${user.nome}</h2>
                             <p>${user.email}</p>
                         </div>
@@ -335,7 +337,8 @@ class Pages {
                             <button class="menu-item">Endereços</button>
                             <button class="menu-item">Formas de Pagamento</button>
                             <button class="menu-item">Configurações</button>
-                            <button class="menu-item logout">Sair</button>
+                            ${appState.user && appState.user.is_admin ? '<button class="menu-item" onclick="appState.setPage(\'admin\'); render();">Painel Admin</button>' : ''}
+                            <button class="menu-item logout" onclick="appState.logout()">Sair</button>
                         </nav>
                     </aside>
 
@@ -368,15 +371,24 @@ class Pages {
                                 <h2>Últimos pedidos</h2>
                             </div>
                             <div class="orders-list">
+                                ${orders.length === 0 ? '<p>Você ainda não possui pedidos.</p>' : ''}
                                 ${orders.map(order => `
                                     <div class="order-item">
-                                        <div>
-                                            <span class="order-code">${order.id}</span>
-                                            <h3>${order.product}</h3>
-                                        </div>
-                                        <div>
-                                            <span class="order-status ${order.status.toLowerCase().replace(' ', '-')}">${order.status}</span>
-                                            <p>${order.date} · ${order.location}</p>
+                                        <div class="order-item-row">
+                                            <div class="order-item-left">
+                                                <span class="order-code">Pedido #${order.id}</span>
+                                                <h3 class="order-total">Total: R$ ${Number(order.total).toFixed(2)}</h3>
+                                                ${order.itens && order.itens.map(item => `
+                                                    <div class="order-item-product">
+                                                        <img src="${item.imagem_url}" class="order-item-img">
+                                                        <small>${item.quantidade}x ${item.nome}</small>
+                                                    </div>
+                                                `).join('')}
+                                            </div>
+                                            <div class="order-item-right">
+                                                <span class="order-status order-status--success">${order.status}</span>
+                                                <p class="order-date">${new Date(order.data_compra).toLocaleDateString()}</p>
+                                            </div>
                                         </div>
                                     </div>
                                 `).join('')}
@@ -489,5 +501,156 @@ class Pages {
             };
         });
     }
-}
+    static renderLogin() {
+        return `
+            <main class="main-content login-page">
+                <div class="container login-container">
+                    <!-- Formulário de Login -->
+                    <div class="auth-box">
+                        <h2>Entrar</h2>
+                        <form onsubmit="handleLoginSubmit(event)" class="auth-form">
+                            <div class="form-group">
+                                <label>Email</label>
+                                <input type="email" name="email" required class="form-input">
+                            </div>
+                            <div class="form-group">
+                                <label>Senha</label>
+                                <input type="password" name="senha" required class="form-input">
+                            </div>
+                            <button type="submit" class="btn btn-primary form-submit">Fazer Login</button>
+                        </form>
+                    </div>
 
+                    <!-- Formulário de Registro -->
+                    <div class="auth-box">
+                        <h2>Criar Conta</h2>
+                        <form onsubmit="handleRegisterSubmit(event)" class="auth-form">
+                            <div class="form-group">
+                                <label>Nome</label>
+                                <input type="text" name="nome" required class="form-input">
+                            </div>
+                            <div class="form-group">
+                                <label>Email</label>
+                                <input type="email" name="email" required class="form-input">
+                            </div>
+                            <div class="form-group">
+                                <label>Senha</label>
+                                <input type="password" name="senha" required class="form-input">
+                            </div>
+                            <button type="submit" class="btn btn-outline form-submit">Registrar</button>
+                        </form>
+                    </div>
+                </div>
+            </main>
+        `;
+    }
+
+    static renderAdmin() {
+        if (!appState.user || !appState.user.is_admin) {
+            return `
+                <main class="main-content">
+                    <div class="container access-denied-container">
+                        <h2>Acesso Negado</h2>
+                        <p>Você não tem permissão para acessar esta página.</p>
+                        <button class="btn btn-primary" onclick="appState.setPage('home'); render();">Voltar à Home</button>
+                    </div>
+                </main>
+            `;
+        }
+
+        return `
+            <main class="main-content admin-page">
+                <div class="container">
+                    <h1 class="admin-title">Painel de Administração</h1>
+                    
+                    <div class="admin-columns">
+                        <!-- Coluna 1: Formulário de Adicionar -->
+                        <div class="admin-col-form">
+                            <h2>Adicionar Produto</h2>
+                            <form onsubmit="handleAdminCreateProduct(event)" class="admin-form">
+                                <input type="text" name="nome" placeholder="Nome do Produto" required class="form-input">
+                                <input type="text" name="categoria" placeholder="Categoria" required class="form-input">
+                                <input type="number" name="preco" step="0.01" placeholder="Preço" required class="form-input">
+                                <input type="number" name="estoque" placeholder="Estoque" required class="form-input">
+                                <input type="url" name="imagem_url" placeholder="URL da Imagem" required class="form-input">
+                                <textarea name="descricao" placeholder="Descrição..." rows="4" class="form-input"></textarea>
+                                <button type="submit" class="btn btn-primary">Adicionar</button>
+                            </form>
+                        </div>
+
+                        <!-- Coluna 2: Lista de Produtos -->
+                        <div class="admin-col-list">
+                            <h2>Gerenciar Produtos</h2>
+                            <div class="admin-products-list">
+                                ${PRODUCTS.map(product => `
+                                    <div class="admin-product-item">
+                                        <div class="admin-product-info">
+                                            <img src="${product.imagens ? product.imagens[0] : product.imagem_url}" class="admin-product-img">
+                                            <div>
+                                                <h4 class="admin-product-name">${product.nome}</h4>
+                                                <small class="admin-product-meta">Estoque: ${product.estoque} | R$ ${Number(product.preco).toFixed(2)}</small>
+                                            </div>
+                                        </div>
+                                        <button class="btn btn-outline btn-delete" onclick="handleAdminDeleteProduct(${product.id})">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        `;
+    }
+
+    static renderContact() {
+        return `
+            <main class="main-content">
+                <div class="container contact-container">
+                    <h1 class="page-title">Central de Ajuda e Devoluções</h1>
+                    <p class="page-intro">
+                        Estamos aqui para ajudar! Se você teve algum problema com sua compra, deseja fazer uma devolução ou apenas tirar uma dúvida, preencha o formulário abaixo. 
+                        Nossa equipe de suporte entrará em contato com você o mais rápido possível para resolver qualquer situação.
+                    </p>
+                    <form action="mailto:19pablorafael@gmail.com" method="post" enctype="text/plain" class="contact-form">
+                        <div class="form-group">
+                            <label class="form-label">Seu Nome:</label>
+                            <input type="text" name="Nome" required class="form-input">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Sua Reclamação / Dúvida:</label>
+                            <textarea name="Mensagem" rows="6" required class="form-input" placeholder="Descreva aqui sua situação detalhadamente..."></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary form-submit">Enviar Mensagem para o Suporte</button>
+                    </form>
+                </div>
+            </main>
+        `;
+    }
+
+    static renderPolicy() {
+        return `
+            <main class="main-content">
+                <div class="container policy-container">
+                    <h1 class="page-title--center">Nossas Políticas</h1>
+                    
+                    <div class="policy-card">
+                        <h2 class="policy-card-title">Política de Privacidade</h2>
+                        <p>Na ShopBr, levamos sua privacidade a sério. Coletamos apenas as informações necessárias para processar seus pedidos e melhorar sua experiência de compra. Seus dados pessoais nunca são vendidos para terceiros. Utilizamos criptografia de ponta a ponta para proteger suas informações de pagamento e garantir uma navegação 100% segura.</p>
+                    </div>
+
+                    <div class="policy-card">
+                        <h2 class="policy-card-title">Termos de Uso</h2>
+                        <p>Ao utilizar nosso site, você concorda em cumprir nossos termos. A ShopBr reserva-se o direito de modificar preços e especificações de produtos sem aviso prévio. O uso indevido da plataforma, como tentativas de fraude ou criação de múltiplas contas falsas, resultará no banimento imediato do usuário. Todos os produtos estão sujeitos à disponibilidade de estoque.</p>
+                    </div>
+
+                    <div class="policy-card">
+                        <h2 class="policy-card-title">Uso de Cookies</h2>
+                        <p>Utilizamos cookies essenciais para manter você logado, salvar os itens do seu carrinho e lembrar de suas preferências. Também usamos cookies analíticos de forma anônima para entender como você navega em nosso site, o que nos ajuda a organizar melhor as categorias e sugerir produtos que combinam com o seu estilo.</p>
+                    </div>
+                </div>
+            </main>
+        `;
+    }
+}

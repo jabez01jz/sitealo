@@ -1,128 +1,28 @@
 // Componentes reutilizáveis
 class Components {
-    // Header
-    static createHeader() {
-        const cartCount = appState.getCartCount();
-
-        return `
-            <header class="header">
-                <div class="header-top">
-                    <div class="container header-top-row">
-                        <div class="header-top-info">
-                            <p>Frete grátis acima de R$ 300</p>
-                            <span class="header-top-separator"></span>
-                            <a href="#" id="trackLink" class="track-link">Rastrear encomenda</a>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="header-main">
-                    <div class="container header-content">
-                        <button class="logo" id="logoBtn" type="button">
-                            <span class="brand-mark">SB</span>
-                            <span class="brand-text">ShopBR</span>
-                        </button>
-
-                        <div class="search-bar">
-                            <i class="fas fa-search"></i>
-                            <input type="text"
-                                placeholder="O que você busca?"
-                                id="searchInput"
-                                class="search-input"
-                                value="${appState.searchQuery || ''}">
-                        </div>
-
-                        <div class="header-actions">
-                            <button class="track-button" id="trackLinkMobile">Rastrear</button>
-                            <div class="header-icons">
-                                <button class="icon-btn" id="favoriteBtn" title="Favoritos">
-                                    <i class="far fa-heart"></i>
-                                    <span class="badge" id="favoriteBadge">${appState.favorites.length}</span>
-                                </button>
-                                <button class="icon-btn" id="cartBtn" title="Carrinho">
-                                    <i class="fas fa-shopping-cart"></i>
-                                    <span class="badge" id="cartBadge">${cartCount}</span>
-                                </button>
-                                <button class="icon-btn" id="profileBtn" title="Perfil">
-                                    <i class="fas fa-user"></i>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <nav class="header-nav">
-                    <div class="container">
-                        <div class="nav-categories">
-                            ${CATEGORIAS.map(cat => `
-                                <button class="nav-link category-filter" data-category="${cat.nome}">
-                                    ${cat.nome}
-                                </button>
-                            `).join('')}
-                        </div>
-                    </div>
-                </nav>
-            </header>
-        `;
-    }
-
-    // Footer
-    static createFooter() {
-        return `
-            <footer class="footer">
-                <div class="container">
-                    <div class="footer-content">
-                        <div class="footer-section">
-                            <h4>Sobre</h4>
-                            <ul>
-                                <li><a href="#">Sobre a ShopBr</a></li>
-                                <li><a href="#">Carreiras</a></li>
-                                <li><a href="#">Imprensa</a></li>
-                            </ul>
-                        </div>
-                        <div class="footer-section">
-                            <h4>Suporte</h4>
-                            <ul>
-                                <li><a href="#">Contato</a></li>
-                                <li><a href="#">FAQ</a></li>
-                                <li><a href="#">Devoluções</a></li>
-                            </ul>
-                        </div>
-                        <div class="footer-section">
-                            <h4>Políticas</h4>
-                            <ul>
-                                <li><a href="#">Privacidade</a></li>
-                                <li><a href="#">Termos de uso</a></li>
-                                <li><a href="#">Cookies</a></li>
-                            </ul>
-                        </div>
-                        <div class="footer-section">
-                            <h4>Redes Sociais</h4>
-                            <div class="social-links">
-                                <a href="#"><i class="fab fa-facebook"></i></a>
-                                <a href="#"><i class="fab fa-twitter"></i></a>
-                                <a href="#"><i class="fab fa-instagram"></i></a>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="footer-bottom">
-                        <p>&copy; 2024 ShopBr. Todos os direitos reservados.</p>
-                    </div>
-                </div>
-            </footer>
-        `;
-    }
-
     // Product Card
     static createProductCard(product) {
         const isFavorite = appState.isFavorite(product.id);
-        const discount = Math.round(((product.precoOriginal - product.preco) / product.precoOriginal) * 100);
+        
+        // PROTEÇÃO 1: Imagens
+        const imageUrl = product.imagem_url || (product.imagens && product.imagens.length > 0 ? product.imagens[0] : 'https://via.placeholder.com/150');
+        
+        // PROTEÇÃO 2: Converte os preços para Número (caso o banco de dados mande como Texto)
+        const precoAtual = parseFloat(product.preco) || 0;
+        let precoOriginal = parseFloat(product.precoOriginal);
+        
+        // Se não tiver preço original válido ou for menor que o atual, iguala ao atual
+        if (isNaN(precoOriginal) || precoOriginal < precoAtual) {
+            precoOriginal = precoAtual;
+        }
+        
+        const discount = precoOriginal > precoAtual ? Math.round(((precoOriginal - precoAtual) / precoOriginal) * 100) : 0;
         const vendidoPercent = Math.floor(Math.random() * 80) + 10; // 10-90%
 
         return `
             <div class="product-card" data-product-id="${product.id}">
                 <div class="product-image">
-                    <img src="${product.imagens[0]}" alt="${product.nome}" class="product-img" data-product-id="${product.id}">
+                    <img src="${imageUrl}" alt="${product.nome}" class="product-img" data-product-id="${product.id}">
                     ${discount > 0 ? `<span class="discount-badge">-${discount}%</span>` : ''}
                     <button class="favorite-btn ${isFavorite ? 'active' : ''}" data-product-id="${product.id}">
                         <i class="fa${isFavorite ? 's' : 'r'} fa-heart"></i>
@@ -136,13 +36,13 @@ class Components {
                     <h3 class="product-name">${product.nome}</h3>
                     <div class="product-rating">
                         <div class="stars">
-                            ${'★'.repeat(Math.floor(product.avaliacao))}${'☆'.repeat(5 - Math.floor(product.avaliacao))}
+                            ${'★'.repeat(Math.floor(product.avaliacao || 5))}${'☆'.repeat(5 - Math.floor(product.avaliacao || 5))}
                         </div>
-                        <span class="rating-count">${product.totalAvaliacoes}</span>
+                        <span class="rating-count">${product.totalAvaliacoes || 0}</span>
                     </div>
                     <div class="product-price">
-                        <span class="original-price">R$ ${product.precoOriginal.toFixed(2)}</span>
-                        <span class="current-price">R$ ${product.preco.toFixed(2)}</span>
+                        ${discount > 0 ? `<span class="original-price">R$ ${precoOriginal.toFixed(2)}</span>` : ''}
+                        <span class="current-price">R$ ${precoAtual.toFixed(2)}</span>
                     </div>
                     <button class="add-cart-btn" data-product-id="${product.id}">
                         <i class="fas fa-shopping-cart"></i> Adicionar
@@ -314,26 +214,31 @@ static createPromotionalBanners() {
 
     // Cart Item
     static createCartItem(item) {
+        // PROTEÇÃO 3: Mesma proteção de imagem e conversão de preço para o carrinho
+        const imageUrl = item.imagem_url || (item.imagens && item.imagens.length > 0 ? item.imagens[0] : 'https://via.placeholder.com/150');
+        const precoAtual = parseFloat(item.preco) || 0;
+        const quantidade = parseInt(item.quantity) || 1;
+
         return `
             <div class="cart-item" data-product-id="${item.id}">
-                <img src="${item.imagens[0]}" alt="${item.nome}" class="cart-item-image">
+                <img src="${imageUrl}" alt="${item.nome}" class="cart-item-image">
                 <div class="cart-item-info">
                     <h4>${item.nome}</h4>
-                    <p class="cart-item-price">R$ ${item.preco.toFixed(2)}</p>
+                    <p class="cart-item-price">R$ ${precoAtual.toFixed(2)}</p>
                 </div>
                 <div class="cart-item-quantity">
                     <button class="qty-btn decrease-qty" data-product-id="${item.id}">-</button>
-                    <input type="number" value="${item.quantity}" readonly class="qty-input">
+                    <input type="number" value="${quantidade}" readonly class="qty-input">
                     <button class="qty-btn increase-qty" data-product-id="${item.id}">+</button>
                 </div>
-                <div class="cart-item-total">R$ ${(item.preco * item.quantity).toFixed(2)}</div>
+                <div class="cart-item-total">R$ ${(precoAtual * quantidade).toFixed(2)}</div>
                 <button class="remove-btn" data-product-id="${item.id}">
                     <i class="fas fa-trash"></i>
                 </button>
             </div>
         `;
     }
-
+    
     // Stars Rating
     static createStarRating(rating) {
         return `

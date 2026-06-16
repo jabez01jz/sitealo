@@ -3,6 +3,8 @@ class App {
     constructor() {
         this.root = document.getElementById('root');
         this.setupListeners();
+        this.setupHeaderListeners();
+        this.setupFooterListeners();
     }
 
     render() {
@@ -31,28 +33,27 @@ class App {
             case 'favorites':
                 pageContent = Pages.renderFavorites();
                 break;
+            case 'login':
+                pageContent = Pages.renderLogin();
+                break;
+            case 'admin':
+                pageContent = Pages.renderAdmin();
+                break;
+            case 'contact':
+                pageContent = Pages.renderContact();
+                break;
+            case 'policy':
+                pageContent = Pages.renderPolicy();
+                break;
             default:
                 pageContent = Pages.renderHome();
         }
 
         // Renderizar HTML
-        this.root.innerHTML = `
-            ${Components.createHeader()}
-            ${pageContent}
-            ${Components.createFooter()}
-        `;
+        this.root.innerHTML = pageContent;
 
-        // Atualizar badge do carrinho
-        const cartBadge = this.root.querySelector('#cartBadge');
-        if (cartBadge) {
-            cartBadge.textContent = appState.getCartCount();
-        }
-
-        // Atualizar badge de favoritos
-        const favoriteBadge = this.root.querySelector('#favoriteBadge');
-        if (favoriteBadge) {
-            favoriteBadge.textContent = appState.favorites.length;
-        }
+        // Atualizar header fixo
+        this.updateHeader();
 
         // Scroll ao mudar de página
         if (appState.pageChanged) {
@@ -69,19 +70,136 @@ class App {
         appState.subscribe(() => this.render());
     }
 
-    attachEventListeners() {
-        // Busca
-        const searchInput = this.root.querySelector('#searchInput');
+    updateHeader() {
+        const cartBadge = document.getElementById('cartBadge');
+        const favoriteBadge = document.getElementById('favoriteBadge');
+        if (cartBadge) cartBadge.textContent = appState.getCartCount();
+        if (favoriteBadge) favoriteBadge.textContent = appState.favorites.length;
 
-if (searchInput) {
-    // Só busca quando apertar Enter — não re-renderiza enquanto digita
-    searchInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-            appState.searchQuery = e.target.value.toLowerCase(); // atualiza sem notificar
-            appState.setPage('products'); // navega e notifica só uma vez
+        const searchInput = document.getElementById('searchInput');
+        if (searchInput) {
+            searchInput.value = appState.searchQuery || '';
         }
-    });
-}
+
+        const navCategories = document.getElementById('navCategories');
+        if (navCategories) {
+            navCategories.innerHTML = CATEGORIAS.map(cat => `
+                <button class="nav-link category-filter ${appState.selectedCategory === cat.nome ? 'active' : ''}" data-category="${cat.nome}">
+                    ${cat.nome}
+                </button>
+            `).join('');
+
+            navCategories.querySelectorAll('.category-filter').forEach(filter => {
+                filter.addEventListener('click', () => {
+                    const category = filter.getAttribute('data-category');
+                    const isActive = filter.classList.contains('active');
+
+                    navCategories.querySelectorAll('.category-filter').forEach(f => f.classList.remove('active'));
+
+                    if (!isActive) {
+                        filter.classList.add('active');
+                        appState.setSearchQuery('');
+                        appState.setSelectedCategory(category);
+                        appState.setPage('products');
+                    } else {
+                        appState.setSelectedCategory(null);
+                        appState.setPage('home');
+                    }
+                });
+            });
+        }
+    }
+
+    setupHeaderListeners() {
+        const searchInput = document.getElementById('searchInput');
+        const searchIconBtn = document.getElementById('searchIconBtn');
+
+        if (searchInput) {
+            searchInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    appState.searchQuery = e.target.value.toLowerCase();
+                    appState.setPage('products');
+                }
+            });
+        }
+
+        if (searchIconBtn && searchInput) {
+            searchIconBtn.addEventListener('click', () => {
+                appState.searchQuery = searchInput.value.toLowerCase();
+                appState.setPage('products');
+            });
+        }
+
+        const logoBtn = document.getElementById('logoBtn');
+        if (logoBtn) {
+            logoBtn.addEventListener('click', () => {
+                appState.setSelectedCategory(null);
+                appState.setSearchQuery('');
+                appState.setPage('home');
+            });
+        }
+
+        const profileBtn = document.getElementById('profileBtn');
+        if (profileBtn) {
+            profileBtn.addEventListener('click', async () => {
+                if (appState.user) {
+                    try {
+                        const res = await fetch(`/api/compras/${appState.user.id}`);
+                        if (res.ok) {
+                            appState.user.compras = await res.json();
+                        }
+                    } catch (e) {
+                        console.error('Erro ao carregar compras', e);
+                    }
+                    appState.setPage('profile');
+                } else {
+                    appState.setPage('login');
+                }
+            });
+        }
+
+        const favoriteBtn = document.getElementById('favoriteBtn');
+        if (favoriteBtn) {
+            favoriteBtn.addEventListener('click', () => {
+                appState.setPage('favorites');
+            });
+        }
+
+        const trackLink = document.getElementById('trackLink');
+        if (trackLink) {
+            trackLink.addEventListener('click', (e) => {
+                e.preventDefault();
+                appState.setPage('tracking');
+            });
+        }
+
+        const trackLinkMobile = document.getElementById('trackLinkMobile');
+        if (trackLinkMobile) {
+            trackLinkMobile.addEventListener('click', () => {
+                appState.setPage('tracking');
+            });
+        }
+
+        const cartBtn = document.getElementById('cartBtn');
+        if (cartBtn) {
+            cartBtn.addEventListener('click', () => {
+                appState.setPage('cart');
+            });
+        }
+    }
+
+    setupFooterListeners() {
+        document.querySelectorAll('.footer-nav-link').forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                const page = link.getAttribute('data-page');
+                appState.setPage(page);
+            });
+        });
+    }
+
+    attachEventListeners() {
+        // A busca e a navegação do header são configuradas uma vez em setupHeaderListeners().
 
         // Filtro de categorias
         const categoryFilters = this.root.querySelectorAll('.category-filter');
@@ -104,15 +222,7 @@ if (searchInput) {
             });
         });
 
-        // Clique no logo ShopBr
-        const logoBtn = this.root.querySelector('#logoBtn');
-        if (logoBtn) {
-            logoBtn.addEventListener('click', () => {
-                appState.setSelectedCategory(null);
-                appState.setSearchQuery('');
-                appState.setPage('home');
-            });
-        }
+        // O clique no logo é tratado no header fixo, não dentro do root.
         
         const explorarBtn = this.root.querySelector('#explorarBtn');
         if (explorarBtn) {
@@ -123,37 +233,7 @@ if (searchInput) {
            });
         }
 
-        // Clique no perfil
-        const profileBtn = this.root.querySelector('#profileBtn');
-        if (profileBtn) {
-            profileBtn.addEventListener('click', () => {
-                appState.setPage('profile');
-            });
-        }
-
-        // Botão favoritos no header
-        const favoriteBtn = this.root.querySelector('#favoriteBtn');
-        if (favoriteBtn) {
-            favoriteBtn.addEventListener('click', () => {
-                appState.setPage('favorites');
-            });
-        }
-
-        // Link de rastrear encomenda
-        const trackLink = this.root.querySelector('#trackLink');
-        if (trackLink) {
-            trackLink.addEventListener('click', (e) => {
-                e.preventDefault();
-                appState.setPage('tracking');
-            });
-        }
-
-        const trackLinkMobile = this.root.querySelector('#trackLinkMobile');
-        if (trackLinkMobile) {
-            trackLinkMobile.addEventListener('click', () => {
-                appState.setPage('tracking');
-            });
-        }
+        // Eventos do header fixo são tratados em setupHeaderListeners().
 
         // Promo banners clicáveis
         const promoBanners = this.root.querySelectorAll('.promo-banner');
@@ -205,13 +285,7 @@ if (searchInput) {
             });
         }
 
-        // Ícone do carrinho no header
-        const cartBtn = this.root.querySelector('#cartBtn');
-        if (cartBtn) {
-            cartBtn.addEventListener('click', () => {
-                appState.setPage('cart');
-            });
-        }
+        // O botão do carrinho é tratado em setupHeaderListeners().
 
         // Clique em produto
         const productImages = this.root.querySelectorAll('.product-img');
@@ -442,6 +516,97 @@ if (searchInput) {
     }
 }
 
+// Lógica de manipulação de Eventos do Admin
+async function handleAdminCreateProduct(e) {
+    e.preventDefault();
+    const formData = new FormData(e.target);
+    const data = Object.fromEntries(formData.entries());
+    
+    // Tratamento de conversão de dados
+    data.preco = parseFloat(data.preco) || 0;
+    data.estoque = parseInt(data.estoque) || 0;
+    
+    try {
+        const res = await fetch('/api/produtos', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        });
+        if (res.ok) {
+            alert('Produto criado com sucesso!');
+            await fetchProducts(); // recarrega a lista do banco
+            appState.setPage('admin'); // re-renderiza
+        } else {
+            alert('Erro ao criar produto.');
+        }
+    } catch(err) {
+        console.error(err);
+    }
+}
+
+async function handleAdminDeleteProduct(id) {
+    if (!confirm('Deseja realmente deletar este produto?')) return;
+    try {
+        const res = await fetch(`/api/produtos/${id}`, { method: 'DELETE' });
+        if (res.ok) {
+            alert('Produto deletado.');
+            await fetchProducts();
+            appState.setPage('admin');
+        }
+    } catch(err) {
+        console.error(err);
+    }
+}
+
+// Lógica de Auth
+async function handleLoginSubmit(e) {
+    e.preventDefault();
+    const formData = new FormData(e.target);
+    const data = Object.fromEntries(formData.entries());
+    try {
+        const res = await fetch('/api/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        });
+        const resData = await res.json();
+        if (res.ok) {
+            appState.login(resData);
+            appState.setPage('home');
+            app.showNotification('Login realizado com sucesso!');
+        } else {
+            alert(resData.error || 'Erro ao fazer login');
+        }
+    } catch(err) {
+        console.error(err);
+        alert('Erro de conexão com o servidor!\n\nVerifique se você está acessando o site pelo endereço:\nhttp://localhost:3000\n\n(Não abra o arquivo index.html diretamente pelo explorador de arquivos!)');
+    }
+}
+
+async function handleRegisterSubmit(e) {
+    e.preventDefault();
+    const formData = new FormData(e.target);
+    const data = Object.fromEntries(formData.entries());
+    try {
+        const res = await fetch('/api/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        });
+        const resData = await res.json();
+        if (res.ok) {
+            appState.login(resData);
+            appState.setPage('home');
+            app.showNotification('Conta criada com sucesso!');
+        } else {
+            alert(resData.error || 'Erro ao registrar');
+        }
+    } catch(err) {
+        console.error(err);
+        alert('Erro de conexão com o servidor!\n\nVerifique se você está acessando o site pelo endereço:\nhttp://localhost:3000\n\n(Não abra o arquivo index.html diretamente pelo explorador de arquivos!)');
+    }
+}
+
 // Instância global da app
 let app;
 
@@ -453,7 +618,52 @@ function render() {
     app.render();
 }
 
+async function handleCheckout() {
+    if (!appState.user) {
+        alert('Você precisa estar logado para finalizar a compra.');
+        appState.setPage('login');
+        return;
+    }
+    if (appState.cart.length === 0) {
+        alert('Seu carrinho está vazio.');
+        return;
+    }
+
+    const payload = {
+        usuario_id: appState.user.id,
+        itens: appState.cart.map(item => ({
+            id: item.id,
+            quantity: item.quantity,
+            preco: item.preco
+        })),
+        total: appState.getCartTotal() > 300 ? appState.getCartTotal() : appState.getCartTotal() + 29.90
+    };
+
+    try {
+        const res = await fetch('/api/compras', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        if (res.ok) {
+            alert('Compra finalizada com sucesso!');
+            appState.clearCart();
+            // Atualiza produtos (estoque foi alterado)
+            await fetchProducts();
+            // Vai para o perfil ver a compra
+            const resCompras = await fetch(`/api/compras/${appState.user.id}`);
+            if (resCompras.ok) appState.user.compras = await resCompras.json();
+            appState.setPage('profile');
+        } else {
+            alert('Erro ao finalizar compra.');
+        }
+    } catch(err) {
+        console.error(err);
+    }
+}
+
 // Inicializar quando o DOM estiver pronto
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
+    await fetchProducts(); // Busca os produtos da API
     render();
 });
